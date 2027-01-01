@@ -154,7 +154,7 @@ Claude Code自身がツールを実行する前後に動く層。人間が直接
 
 - **`CLAUDE.local.md`**: Git管理対象外(`.gitignore`に追加済み)。個人の作業スタイル(コミット言語、コメント方針、好みのレビュー観点等)を書く。
 - **Skills(`.claude/skills/<name>/SKILL.md`)**: 繰り返し発生する定型作業は、都度プロンプトで説明するのではなく、Skillとして手順を固定化してから呼び出す。
-  - 現在のプロジェクト固有Skill: `write-tests`(テスト生成)、`pr-review`(PRレビュー)、`tech-debt-review`(設計・リファクタリング候補・テスト戦略・技術的負債の棚卸し)、`dependency-audit`(依存ライブラリのバージョン・CVE点検)、`docs-consistency-check`(`docs/`全体の内部整合性チェック)、`design-impl-check`(`docs/dev/design`・`docs/dev/sequence`と実装の整合性チェック)。
+  - 現在のプロジェクト固有Skill: `write-tests`(テスト生成)、`pr-review`(PRレビュー)、`tech-debt-review`(設計・リファクタリング候補・テスト戦略・技術的負債の棚卸し)、`dependency-audit`(依存ライブラリのバージョン・CVE点検)、`docs-consistency-check`(`docs/`全体の内部整合性チェック)、`design-impl-check`(`docs/design`・`docs/sequence`と実装の整合性チェック)。
 
 ## AI活用セキュリティガイドライン(Claude Code利用時の注意)
 

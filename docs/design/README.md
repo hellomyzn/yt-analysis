@@ -1,6 +1,6 @@
 # 設計書 一覧
 
-本ディレクトリは、`src/controllers/`配下の各処理フローの設計書(引数・依存関係)を記載する。利用者目線の操作手順は[../../workflow.md](../../workflow.md)、全体構成は[../architecture.md](../architecture.md)を参照。各処理フローの詳細な呼び出し順(シーケンス図)は[../sequence/](../sequence/)配下。
+本ディレクトリは、`src/controllers/`配下の各処理フローの設計書(引数・依存関係)を記載する。利用者目線の操作手順は[../workflow.md](../workflow.md)、全体構成は[../dev/architecture.md](../dev/architecture.md)を参照。各処理フローの詳細な呼び出し順(シーケンス図)は[../sequence/](../sequence/)配下。
 
 | Makefileコマンド | エントリポイント | 設計書 | シーケンス図 | 概要 |
 |---|---|---|---|---|

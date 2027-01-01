@@ -28,7 +28,7 @@ description: 本プロジェクト(yt-analysis)のdocs/配下全体の内部整�
                    print(f"BROKEN: {path} -> {link}")
    ```
 
-5. **`docs/dev/design/README.md`の一覧の鮮度**: `src/controllers/*.py`・`src/services/*.py`の実際のファイル一覧と、`docs/dev/design/README.md`に載っている処理フロー一覧が一致しているか(新しいcontroller/serviceが追加/削除されたのに一覧が更新されていない、等)。
+5. **`docs/design/README.md`の一覧の鮮度**: `src/controllers/*.py`・`src/services/*.py`の実際のファイル一覧と、`docs/design/README.md`に載っている処理フロー一覧が一致しているか(新しいcontroller/serviceが追加/削除されたのに一覧が更新されていない、等)。
 6. **分類の整合性**: `CLAUDE.md`の「永続的ドキュメントの分類」に書かれている`docs/`直下・`docs/dev/`配下のファイル一覧が、実際のディレクトリ構成(`docs/dev/repository-structure.md`のツリーも含む)と一致しているか。
 
 ## 報告形式
