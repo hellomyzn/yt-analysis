@@ -15,10 +15,10 @@ def make_repo(ws=None):
 
 
 class TestBuildRows:
-    def test_prepends_blank_column_a(self):
+    def test_converts_values_to_strings(self):
         videos = [[101, "title1", "channel1", "https://example.com/a", "2026-01-01 00:00:00"]]
         assert GssVideoRepository.build_rows(videos) == [
-            ["", "101", "title1", "channel1", "https://example.com/a", "2026-01-01 00:00:00"]
+            ["101", "title1", "channel1", "https://example.com/a", "2026-01-01 00:00:00"]
         ]
 
     def test_handles_multiple_videos(self):
@@ -28,7 +28,15 @@ class TestBuildRows:
         ]
         rows = GssVideoRepository.build_rows(videos)
         assert len(rows) == 2
-        assert rows[1] == ["", "102", "title2", "channel2", "https://example.com/b", "t2"]
+        assert rows[1] == ["102", "title2", "channel2", "https://example.com/b", "t2"]
+
+
+class TestBuildRange:
+    def test_single_row(self):
+        assert GssVideoRepository.build_range(start_row=152, count=1) == "B152:F152"
+
+    def test_multiple_rows(self):
+        assert GssVideoRepository.build_range(start_row=152, count=3) == "B152:F154"
 
 
 class TestAddMany:
@@ -36,42 +44,55 @@ class TestAddMany:
         ws = MagicMock()
         repo = make_repo(ws)
 
-        repo.add_many([])
+        repo.add_many([], start_row=2)
 
-        ws.append_rows.assert_not_called()
+        ws.update.assert_not_called()
 
-    def test_appends_all_rows_in_a_single_call(self):
+    def test_updates_the_computed_range_in_a_single_call(self):
         ws = MagicMock()
         repo = make_repo(ws)
         videos = [[101, "title1", "channel1", "https://example.com/a", "t1"]]
 
-        repo.add_many(videos)
+        repo.add_many(videos, start_row=152)
 
-        ws.append_rows.assert_called_once_with(
-            [["", "101", "title1", "channel1", "https://example.com/a", "t1"]],
+        ws.update.assert_called_once_with(
+            range_name="B152:F152",
+            values=[["101", "title1", "channel1", "https://example.com/a", "t1"]],
             value_input_option="USER_ENTERED",
         )
+
+    def test_range_spans_all_new_rows(self):
+        ws = MagicMock()
+        repo = make_repo(ws)
+        videos = [
+            [101, "title1", "channel1", "https://example.com/a", "t1"],
+            [102, "title2", "channel2", "https://example.com/b", "t2"],
+        ]
+
+        repo.add_many(videos, start_row=152)
+
+        assert ws.update.call_args.kwargs["range_name"] == "B152:F153"
 
     @patch("repositories.videos.gss_video_repository.time.sleep")
     def test_retries_once_on_api_error(self, mock_sleep):
         ws = MagicMock()
-        ws.append_rows.side_effect = [gspread.exceptions.APIError(MagicMock()), None]
+        ws.update.side_effect = [gspread.exceptions.APIError(MagicMock()), None]
         repo = make_repo(ws)
 
-        repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]])
+        repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]], start_row=152)
 
-        assert ws.append_rows.call_count == 2
+        assert ws.update.call_count == 2
         mock_sleep.assert_called_once_with(60)
 
     @patch("repositories.videos.gss_video_repository.time.sleep")
     def test_retries_once_on_connection_error(self, mock_sleep):
         ws = MagicMock()
-        ws.append_rows.side_effect = [requests.exceptions.ConnectionError(), None]
+        ws.update.side_effect = [requests.exceptions.ConnectionError(), None]
         repo = make_repo(ws)
 
-        repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]])
+        repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]], start_row=152)
 
-        assert ws.append_rows.call_count == 2
+        assert ws.update.call_count == 2
         mock_sleep.assert_called_once_with(60)
 
     @patch("repositories.videos.gss_video_repository.time.sleep")
@@ -79,13 +100,13 @@ class TestAddMany:
         # 2回ともAPIErrorで失敗した場合、例外を握りつぶさずGssWriteErrorとして
         # 送出する(呼び出し元が「CSVには書き込まれたがGSSには未反映」と気づけるように)。
         ws = MagicMock()
-        ws.append_rows.side_effect = gspread.exceptions.APIError(MagicMock())
+        ws.update.side_effect = gspread.exceptions.APIError(MagicMock())
         repo = make_repo(ws)
 
         with pytest.raises(GssWriteError):
-            repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]])
+            repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]], start_row=152)
 
-        assert ws.append_rows.call_count == 2
+        assert ws.update.call_count == 2
         mock_sleep.assert_called_once_with(60)
 
 

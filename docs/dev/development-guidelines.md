@@ -30,11 +30,15 @@
 ## テスト方針
 
 - 配置: `src/tests/`(`unit/`と`service/`に分割)。設定はリポジトリルートの`pyproject.toml`。**lint/testはDocker専用**で、コンテナの`working_dir`(ホストの`./src/`がマウントされた`/opt/work`)を基準にパスを書いているため、`testpaths = ["tests"]`・`pythonpath = ["."]`はホストから見た`src/tests`・`src/`に対応する。実行は`make test`(`docker-compose exec -T python3 python -m pytest --cov --cov-report=term-missing`)。事前に`make up`でコンテナを起動しておくこと。
-- **カバレッジ基準**: `pyproject.toml`の`[tool.coverage.report] fail_under`により、カバレッジが基準未満だと`make test`自体が失敗する。**現状`fail_under=35`はブートストラップ中の暫定値**(2027-01-01導入時点でシードテストのみの実測値39%に安全マージンを見て設定)。テストを追加するたびに引き上げ、最終的に80%を目指す(`.steering/20270101-adopt-claude-dev-environment/tasklist.md`「次回以降のタスク」参照)。
+- **カバレッジ基準**: `pyproject.toml`の`[tool.coverage.report] fail_under`により、カバレッジが基準未満だと`make test`自体が失敗する。**現状`fail_under=75`はブートストラップ中の暫定値**(2027-01-01、テスト追加のたびに引き上げてきた経緯は`.steering/20270101-adopt-claude-dev-environment/tasklist.md`参照)。テストを追加するたびに引き上げ、最終的に80%を目指す。
   - **注意**: `pytest-cov`は`[tool.coverage.report] fail_under`を自動では見ない(`coverage report --fail-under`のような単体の`coverage`コマンドとは異なり、pytest実行時は明示的に`--cov-fail-under`を渡さないとカバレッジ不足でも正常終了してしまう、2027-01-01導入時に実機で確認した既知の挙動)。そのため`Makefile`の`test`ターゲットは`pyproject.toml`の`fail_under`値を`grep`で読み取り、`--cov-fail-under=<値>`として明示的に渡している。`fail_under`を変更する際は`pyproject.toml`だけを編集すればよい(Makefile側は自動で追従する)。
 - **新規テストのケース設計**: 正常系(最低2ケース)・異常系(例外系、最低2ケース。`None`や想定外の型を渡した場合も含める)・境界値(該当する場合最低1ケース。例: 視聴履歴0件、広告データのみ等)を意識して揃える。`/write-tests`に依頼する際は、網羅してほしい具体的なケースを3観点ごとに列挙すると抜け漏れが減る(`.claude/skills/write-tests/SKILL.md`参照)。
 - **ユニットテスト(`unit/`)**: モック不要な純粋関数・クラスを対象にする(例: `VideoService.get_csv_next_id`/`get_gss_next_id`のような`@classmethod`)。
 - **サービス層テスト(`service/`)**: リポジトリをモックし、分岐(広告・取得不能データの除外、新規動画抽出の日時比較等)を検証する。`GssVideoRepository`はコンストラクタで実際にGoogle Sheets APIへ接続するため、サービス層テストでは必ずモックする(実データ・実クォータに触れない)。
+- **統合テスト(`integration/`)**: 実際のGoogle Sheets APIへアクセスし、「GSSに実際に何が書き込まれたか」をモックを介さず検証する(Issue #12のような、モックだけでは検知できないAPIの実挙動由来の不具合を再発防止するため新設。2027-01-01)。
+  - 本番スプレッドシートとは別の、テスト専用スプレッドシートを使う(`config.ini`の`[GSPREAD_TEST]`セクション。`config.ini.example`参照)。`[GSPREAD_TEST]`が無い環境では自動的に`pytest.skip`する。
+  - `@pytest.mark.integration`を付与し、`make test`(デフォルト、`--ignore=tests/integration`で除外)には含めない。明示的に`make test-integration`で実行する。
+  - 各テストはpytestのfixture(`gss_repo`)で、実行前の行数を記録しておき、テスト終了後(失敗時も含む)に書き込んだ行を必ず削除してシートを元の状態に戻す。手動でシートをクリーンアップする必要は無い。
 - **テストしない**: `main.py`(薄すぎるため手動確認で足りる)。
 
 ## ログ設計ルール

@@ -6,6 +6,9 @@ testpaths = ["tests"]
 pythonpath = ["."]
 python_files = ["test_*.py"]
 addopts = "-ra"
+markers = [
+    "integration: 実際のGoogle Sheets APIへアクセスする統合テスト。config.iniの[GSPREAD_TEST]が必要。make testには含めずmake test-integrationで明示的に実行する。",
+]
 
 [tool.coverage.run]
 source = ["."]

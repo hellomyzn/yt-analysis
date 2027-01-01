@@ -81,5 +81,6 @@ class TestAddNewVideos:
             [
                 [6, "title1", "channel1", "https://example.com/b", "t1"],
                 [7, "title2", "channel2", "https://example.com/c", "t2"],
-            ]
+            ],
+            7,  # start_row = len(ids)(6) + 1
         )
