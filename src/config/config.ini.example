@@ -1,0 +1,19 @@
+[GSPREAD]
+JSONF_PATH=src/json/<サービスアカウントのJSON鍵ファイル名>.json
+SPREADSHEET_KEY=<本番用スプレッドシートのキー>
+SPREADSHEET_NAME_VIDEO=videos
+SPREADSHEET_NAME_TEST=Test
+
+[GSPREAD_TEST]
+JSONF_PATH=src/json/<サービスアカウントのJSON鍵ファイル名>.json
+SPREADSHEET_KEY=<統合テスト用スプレッドシートのキー(本番とは別のスプレッドシートを用意する)>
+SPREADSHEET_NAME_VIDEO=videos
+
+[LOG]
+LOG_CONFIG_PATH = config/logging_config.yaml
+
+[PATH]
+WATCH_HISTORY = src/data/Takeout/YouTube and YouTube Music/history/watch-history.json
+SEARCH_HISTORY = src/data/Takeout/YouTube and YouTube Music/history/search-history.json
+SUBSCRIPTION_HISTORY = src/data/Takeout/YouTube and YouTube Music/subscriptions/subscriptions.csv
+VIDEO_CSV = src/csv/videos.csv

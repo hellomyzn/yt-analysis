@@ -65,24 +65,37 @@ class GssVideoRepository(object):
 
     @classmethod
     def build_rows(cls, videos: list) -> list:
-        # A列(1列目)は使わず、id以降をB列から書き込む既存のセル配置(id=2,title=3,
-        # channel=4,url=5,timestamp=6)に合わせるため、先頭に空文字を1つ入れる。
-        return [["", *(str(value) for value in video)] for video in videos]
+        return [[str(value) for value in video] for video in videos]
 
-    def add_many(self, videos: list) -> None:
-        # 以前は動画1件ごとにupdate_cellを5回(列ごと)呼んでいたが、新規動画をまとめて
-        # append_rowsで1回のAPI呼び出しに集約する(Issue #6)。append_rowsは既存データの
-        # 直後に自動で追記するため、書き込み先の行番号を自前で計算する必要も無くなった。
+    @classmethod
+    def build_range(cls, start_row: int, count: int) -> str:
+        end_row = start_row + count - 1
+        return f"B{start_row}:F{end_row}"
+
+    def add_many(self, videos: list, start_row: int) -> None:
+        """videos: 各要素は[id, title, channel, url, timestamp]のリスト。
+        start_row: 書き込み開始行(1-indexed)。呼び出し元(VideoService.add_new_videos)が
+        retrieve_column_values(2)の結果から計算して渡す。
+
+        以前は動画1件ごとにupdate_cellを5回(列ごと)呼んでいたため、これをまとめて
+        append_rowsで1回のAPI呼び出しに集約していた(Issue #6)。しかしappend_rowsは
+        「シート上で実際に値が入っている範囲」を自動検出して追記位置を決めるため、
+        A列(id列の左隣、常に空)が一度も書き込まれていないとA列をテーブル外と誤認識し、
+        書き込み先が1列右にずれる不具合が発生した(2027-01-01, Issue #12で実機確認)。
+        このため、書き込み先の範囲(B列〜F列、行番号は明示計算)をAPIに直接指定する
+        update()に変更した(1回のAPI呼び出しで済む点はappend_rowsと同じ)。
+        """
         if not videos:
             return
 
         rows = GssVideoRepository.build_rows(videos)
+        range_name = GssVideoRepository.build_range(start_row, len(videos))
         max_attempts = 2
         last_error = None
 
         for attempt in range(1, max_attempts + 1):
             try:
-                self.ws.append_rows(rows, value_input_option="USER_ENTERED")
+                self.ws.update(range_name=range_name, values=rows, value_input_option="USER_ENTERED")
                 return
             except gspread.exceptions.APIError as exc:
                 print(f"API ERROR: {exc}")

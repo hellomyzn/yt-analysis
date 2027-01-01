@@ -17,6 +17,7 @@
 | `make lint` | `ruff check`(コンテナ内、要`make up`) |
 | `make format` / `make format-check` | `ruff format`の適用 / 整形崩れの検出のみ |
 | `make test` | `pytest --cov`実行(カバレッジ`fail_under`未満で失敗。現状ブートストラップ中の暫定値、[development-guidelines.md](./docs/dev/development-guidelines.md)「品質ゲート」参照) |
+| `make test-integration` | 実際のGoogle Sheets APIへアクセスする統合テストを実行(要`config.ini`の`[GSPREAD_TEST]`、[development-guidelines.md](./docs/dev/development-guidelines.md)「テスト方針」参照)。`make test`には含まれない |
 | `make check` | `lint` + `format-check` + `test`をまとめて実行 |
 
 > **注**: 2027-01-01のlint/testツール導入時点で`src/`全体への一括整形は行っていないため、`make lint`・`make check`は既存コードの違反が原因で現状必ず失敗する(想定どおりの挙動であり原因不明のバグではない)。新規コミットの品質は`.githooks/pre-commit`(ステージ済みファイルのみ対象)で担保する。詳細は[development-guidelines.md](./docs/dev/development-guidelines.md)「品質ゲート」参照。

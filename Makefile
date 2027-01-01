@@ -35,7 +35,10 @@ format-check:
 	docker-compose exec -T python3 python -m ruff format --check .
 test:
 	docker-compose exec -T python3 python -m pytest --cov --cov-report=term-missing \
+		--ignore=tests/integration \
 		--cov-fail-under=$$(grep -m1 fail_under pyproject.toml | grep -oE '[0-9]+')
+test-integration:
+	docker-compose exec -T python3 python -m pytest tests/integration -v
 check:
 	@make lint
 	@make format-check
