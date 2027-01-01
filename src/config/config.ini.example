@@ -2,12 +2,14 @@
 JSONF_PATH=src/json/<サービスアカウントのJSON鍵ファイル名>.json
 SPREADSHEET_KEY=<本番用スプレッドシートのキー>
 SPREADSHEET_NAME_VIDEO=videos
+SPREADSHEET_NAME_SEARCH_KEYWORD=search keywords
 SPREADSHEET_NAME_TEST=Test
 
 [GSPREAD_TEST]
 JSONF_PATH=src/json/<サービスアカウントのJSON鍵ファイル名>.json
 SPREADSHEET_KEY=<統合テスト用スプレッドシートのキー(本番とは別のスプレッドシートを用意する)>
 SPREADSHEET_NAME_VIDEO=videos
+SPREADSHEET_NAME_SEARCH_KEYWORD=search keywords
 
 [LOG]
 LOG_CONFIG_PATH = config/logging_config.yaml
