@@ -1,29 +1,28 @@
+import logging
 import time
 from configparser import ConfigParser
-import logging
 
-from google.oauth2.service_account import Credentials
 import gspread
+from google.oauth2.service_account import Credentials
 
-logger_pro = logging.getLogger('production')
+logger_pro = logging.getLogger("production")
+
 
 class GssVideoRepository(object):
     def __init__(self):
-        config_file = 'config/config.ini'
+        config_file = "config/config.ini"
         CONFIG = ConfigParser()
         CONFIG.read(config_file)
         self.ws = GssVideoRepository.connect_gspread(
-            CONFIG['GSPREAD']['JSONF_PATH'],
-            CONFIG['GSPREAD']['SPREADSHEET_KEY'],
-            CONFIG['GSPREAD']['SPREADSHEET_NAME_VIDEO'])
+            CONFIG["GSPREAD"]["JSONF_PATH"],
+            CONFIG["GSPREAD"]["SPREADSHEET_KEY"],
+            CONFIG["GSPREAD"]["SPREADSHEET_NAME_VIDEO"],
+        )
         self.sleep_time_sec = 1
 
     @classmethod
     def connect_gspread(cls, jsonf: str, key: str, sheet_name: str) -> gspread:
-        scopes = [
-            'https://www.googleapis.com/auth/spreadsheets',
-            'https://www.googleapis.com/auth/drive'
-        ]
+        scopes = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
         credentials = Credentials.from_service_account_file(jsonf, scopes=scopes)
         gc = gspread.authorize(credentials)
         SPREADSHEET_KEY = key
@@ -46,6 +45,20 @@ class GssVideoRepository(object):
         cols = list(filter(None, self.ws.col_values(col)))
         return cols
 
+    @classmethod
+    def extract_latest_url(cls, url_values: list) -> str | None:
+        # url_values[0]はヘッダーのため、ヘッダーのみ(1件)の場合はまだデータが無い
+        if len(url_values) <= 1:
+            return None
+
+        return url_values[-1]
+
+    def get_latest_video_url(self) -> str | None:
+        # URL列(col=5。video_to_gss=[id, title, channel, url, timestamp]をenumerate(start=2)で
+        # 書き込んでいるため、id=2, title=3, channel=4, url=5, timestamp=6)
+        url_values = self.retrieve_column_values(5)
+        return GssVideoRepository.extract_latest_url(url_values)
+
     def add(self, video: list, row: int) -> None:
         import requests
 
@@ -66,6 +79,4 @@ class GssVideoRepository(object):
                 print(f"Successed: row: {row}, col: {col}, value: {value}")
                 time.sleep(self.sleep_time_sec)
 
-
         return None
-

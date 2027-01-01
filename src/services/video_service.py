@@ -1,26 +1,30 @@
-from configparser import ConfigParser
-from datetime import datetime
 import datetime as dt
 import logging
+from configparser import ConfigParser
+from datetime import datetime
 
-from repositories.videos.json_video_repository import JsonVideoRepository
 from repositories.videos.csv_video_repository import CsvVideoRepository
 from repositories.videos.gss_video_repository import GssVideoRepository
+from repositories.videos.json_video_repository import JsonVideoRepository
 
 logger_pro = logging.getLogger("production")
+
+
+class CsvGssMismatchError(Exception):
+    """CSVとGSSの最新動画が一致せず、ID採番がズレている疑いがある場合に送出する。"""
 
 
 class VideoService:
     """Video Service"""
 
-    def __init__(self):
+    def __init__(self, json_repo=None, csv_repo=None, gss_repo=None):
         config_file = "config/config.ini"
         config = ConfigParser()
         config.read(config_file)
 
-        self.json_repo = JsonVideoRepository()
-        self.csv_repo = CsvVideoRepository()
-        self.gss_repo = GssVideoRepository()
+        self.json_repo = json_repo or JsonVideoRepository()
+        self.csv_repo = csv_repo or CsvVideoRepository()
+        self.gss_repo = gss_repo or GssVideoRepository()
 
     def retrieve_videos(self) -> tuple:
         # get json video data
@@ -37,7 +41,7 @@ class VideoService:
                 video_ads.append(w)
                 continue
 
-            if not "subtitles" in w:
+            if "subtitles" not in w:
                 videos_unable.append(w)
                 continue
 
@@ -102,7 +106,33 @@ class VideoService:
 
         return int(ids[-1]) + 1
 
+    def check_csv_gss_consistency(self) -> None:
+        """CSVとGSSの最新動画のURLを突き合わせ、ID採番がズレていないかを確認する。
+
+        CSVはファイル末尾行を読んで次のIDを決めるため、直前の実行の書き込みが
+        (Dockerのbind mount越しに)まだ反映されていないタイミングで次の実行が
+        始まると、GSS側と異なるIDが採番されうる(2027-01-01に実際に発生した事故の
+        再発検知。.steering/20270101-csv-gss-diff-investigation/design.md参照)。
+        """
+        latest_csv = self.csv_repo.get_latest_video()
+        if not latest_csv:
+            return
+
+        gss_url = self.gss_repo.get_latest_video_url()
+        if gss_url is None:
+            return
+
+        csv_url = latest_csv[0][3]
+        if csv_url != gss_url:
+            raise CsvGssMismatchError(
+                f"CSVとGSSの最新動画が一致しません(csv={csv_url}, gss={gss_url})。"
+                "ID採番がズレている可能性があるため追記を中断しました。"
+                "手動で両ストアの最新行を確認してください。"
+            )
+
     def add_new_videos(self, videos) -> None:
+        self.check_csv_gss_consistency()
+
         lv = self.csv_repo.get_latest_video()
         csv_next_id = VideoService.get_csv_next_id(lv)
 
