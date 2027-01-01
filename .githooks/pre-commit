@@ -1,0 +1,30 @@
+#!/bin/sh
+# ローカル品質ゲート(docs/dev/development-guidelines.md「品質ゲート」参照)。
+# Claude Codeのhooks(.claude/settings.json)を経由しない、人間による直接のコミットにも効く。
+#
+# 有効化(初回のみ、各自手動で実行。git configを自動変更しないため手動設定が必要):
+#   git config core.hooksPath .githooks
+#
+# lint/testはDocker専用のため、事前に `make up` でコンテナを起動しておくこと。
+set -e
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+# ステージ済みファイルのみを対象にすることで、導入時点で未整形の既存ファイルがあっても、
+# それらに触れない限りブロックされない(既存債務を理由に新規コミットを止めない設計)。
+# コンテナ内のcwdは src/ (docker-compose.ymlのWORKDIR)なので、src/プレフィックスを外す。
+STAGED_PY="$(git diff --cached --name-only --diff-filter=ACM -- 'src/*.py')"
+
+if [ -n "$STAGED_PY" ]; then
+    echo "==> ruff check (staged Python files)"
+    printf '%s\n' "$STAGED_PY" | sed 's|^src/||' | xargs docker-compose exec -T python3 python -m ruff check
+
+    echo "==> ruff format --check (staged Python files)"
+    printf '%s\n' "$STAGED_PY" | sed 's|^src/||' | xargs docker-compose exec -T python3 python -m ruff format --check
+fi
+
+echo "==> make test (pytest, カバレッジ fail_under 未満で失敗)"
+make test
+
+echo "pre-commit: OK"

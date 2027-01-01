@@ -11,3 +11,7 @@ __pycache__
 !/src/src/**/.gitkeep
 
 .env
+CLAUDE.local.md
+.ruff_cache
+.pytest_cache
+.coverage

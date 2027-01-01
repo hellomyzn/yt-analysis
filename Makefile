@@ -27,4 +27,17 @@ run:
 	@sleep 2
 	docker-compose exec python3 bash -c "python main.py"
 	@make down
+lint:
+	docker-compose exec -T python3 python -m ruff check .
+format:
+	docker-compose exec -T python3 python -m ruff format .
+format-check:
+	docker-compose exec -T python3 python -m ruff format --check .
+test:
+	docker-compose exec -T python3 python -m pytest --cov --cov-report=term-missing \
+		--cov-fail-under=$$(grep -m1 fail_under pyproject.toml | grep -oE '[0-9]+')
+check:
+	@make lint
+	@make format-check
+	@make test
 

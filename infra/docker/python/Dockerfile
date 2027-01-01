@@ -15,3 +15,7 @@ RUN pip install --upgrade pip
 RUN pip install --upgrade setuptools
 
 RUN python -m pip install jupyterlab google gspread
+
+# lint/format/test用(ruffはフォーマット出力の安定性のためバージョンを固定する。
+# 上げる場合はpyproject.tomlの[tool.ruff]コメントと合わせて更新し、`make format`を再実行すること)
+RUN python -m pip install "ruff==0.17.8" pytest pytest-cov

@@ -1,0 +1,38 @@
+[tool.pytest.ini_options]
+# lint/test はコンテナ内(docker-compose exec python3 ...)でのみ実行する。コンテナの
+# working_dir(docker-compose.ymlのWORKDIR)はホストの`./src/`がそのままマウントされた
+# ディレクトリなので、ここに書くパスはリポジトリルートではなく`src/`からの相対パスになる。
+testpaths = ["tests"]
+pythonpath = ["."]
+python_files = ["test_*.py"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["."]
+# tests/自体は計測対象から除く。docs/dev/development-guidelines.mdのテスト方針に明記。
+omit = [
+    "*/tests/*",
+]
+
+[tool.coverage.report]
+# ブートストラップ中の暫定値(2027-01-01導入時点でシードテストのみで実測39%だったため、
+# 安全マージンを見て35に設定)。テストを追加するたびに引き上げる
+# (.steering/20270101-adopt-claude-dev-environment/tasklist.md「次回以降のタスク」参照)。
+# 最終的な目標は80%。
+fail_under = 35
+exclude_also = [
+    "if __name__ == .__main__.:",
+]
+
+[tool.ruff]
+line-length = 120
+# infra/docker/python/DockerfileのベースイメージFROM python:3に追従する想定の下限値。
+# イメージのPythonバージョンを変更した場合はこの値も合わせて見直す。
+target-version = "py312"
+extend-exclude = ["src/data"]  # コンテナ内cwd(/opt/work)基準。ホスト上の実パスはsrc/src/data
+
+[tool.ruff.lint]
+# E/W=pycodestyle, F=pyflakes, I=isort。過剰に厳格なルール(BLE/PLW/SIM/FURB等)やEXE001
+# (実行ファイルではないモジュールにも慣習でshebangを付けているため誤検知する)は入れない。
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]  # 日本語の長いコメント・docstringがあるため行長は強制しない(フォーマッタに任せる)
