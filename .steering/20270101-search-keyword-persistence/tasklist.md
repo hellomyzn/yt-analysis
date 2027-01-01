@@ -12,14 +12,15 @@
 - [x] 統合テスト追加(`tests/integration/test_gss_search_keyword_repository_integration.py`)
 - [x] 永続ドキュメント更新(architecture.md / workflow.md / product-requirements.md / repository-structure.md / design/update.md・README.md / sequence/update.md)
 - [x] `make check`相当(lint + format-check + test、新規/変更ファイルに絞って実行。既存違反による`make lint`全体失敗は既知のためCLAUDE.md記載の通り無視)で確認、カバレッジ91.54%
-- [ ] コミットを分割して作成・プッシュ
-- [ ] PR作成(`feature/20270101-search-keyword-persistence` → `main`)
-- [ ] 別セッションで`/pr-review`を実行
+- [x] コミットを分割して作成・プッシュ
+- [x] PR作成(`feature/20270101-search-keyword-persistence` → `main`、#17)
+- [x] 別セッションで`/pr-review`を実行
+- [x] レビュー指摘(`docker-compose.yml`のbind mount漏れ、高重要度)への対応(blockers.md/decisions.md参照)
 
 ## 完了条件
 
 - [x] 新規の検索キーワードのみがCSV・GSSに追記される(重複追記が起きない)ことをテストで確認(`tests/service/test_search_keyword_service.py::TestRerunDoesNotDuplicate`)。
-- [x] `make run`を連続実行しても既存キーワードが再度追記されないことをテストで検証(同上、および`TestRetrieveNewSearchKeywords::test_returns_empty_when_rerun_with_already_persisted_keywords`)。
+- [x] `make run`を連続実行しても既存キーワードが再度追記されないことをテストで検証(同上、および`TestRetrieveNewSearchKeywords::test_returns_empty_when_rerun_with_already_persisted_keywords`)。さらに実機(`docker-compose.yml`修正後)でbind mountが正しくファイルとして機能することを確認済み。
 
 ## 次回以降のタスク(今回のスコープ外)
 
@@ -29,3 +30,6 @@
   潜在していないか調査する(decisions.md参照。本Issueでは`SearchKeywordService`側のみ修正した)。
 - `tests/integration/test_gss_search_keyword_repository_integration.py`は、テスト用スプレッドシートの
   `config.ini`([GSPREAD_TEST])に`SPREADSHEET_NAME_SEARCH_KEYWORD`キーを追加するまで`pytest.skip`される。
+- PRレビューの低重要度指摘: `YtAnalysisController.update()`の例外捕捉時の`return`が、検索キーワード
+  ブロックだけでなく後続の`SubscriptionService`呼び出しも止めてしまう(動画ブロックの既存パターンを
+  踏襲したもので本PR由来の新規バグではない)。ブロック単位でのスキップに見直すかは別Issueで検討する。

@@ -25,6 +25,9 @@ services:
         source: ${FOOTPRINTS_DIR}/videos.csv
         target: ${CSV_DIR-/opt/csv}/videos.csv
       - type: bind
+        source: ${FOOTPRINTS_DIR}/search_keywords.csv
+        target: ${CSV_DIR-/opt/csv}/search_keywords.csv
+      - type: bind
         # /opt/work(=src/の bind mount先)の内側に個別ファイルを追加マウントすると
         # "mountpoint is outside of rootfs" でコンテナ起動に失敗するため、ネストを避けて
         # コンテナルート直下に置く。ruff/pytestはいずれもcwdから親ディレクトリへ遡って
