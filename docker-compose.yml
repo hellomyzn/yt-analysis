@@ -24,3 +24,10 @@ services:
       - type: bind
         source: ${FOOTPRINTS_DIR}/videos.csv
         target: ${CSV_DIR-/opt/csv}/videos.csv
+      - type: bind
+        # /opt/work(=src/の bind mount先)の内側に個別ファイルを追加マウントすると
+        # "mountpoint is outside of rootfs" でコンテナ起動に失敗するため、ネストを避けて
+        # コンテナルート直下に置く。ruff/pytestはいずれもcwdから親ディレクトリへ遡って
+        # pyproject.tomlを探索するため、/配下にあれば/opt/workから実行しても検出される。
+        source: ./pyproject.toml
+        target: /pyproject.toml
