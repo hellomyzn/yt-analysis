@@ -6,7 +6,7 @@
 
 - **Makefileコマンド**: `make run`(内部で`make up` → `python main.py` → `make down`を実行)
 - **実行環境**: コンテナ(`docker-compose exec python3 bash -c "python main.py"`)
-- **目的**: Google Takeoutの視聴履歴(JSON)・検索履歴(JSON)・登録チャンネル(CSV)を読み込み、視聴履歴のうち未取り込みの新規動画のみをCSV・Google Spreadsheetへ連番IDを振って追記する。検索履歴・登録チャンネルは現状取得のみで永続化は行わない([architecture.md](../architecture.md)「技術的制約・既知のリスク」参照)。再実行しても、既に追記済みの動画は重複追記されない(CSVの最新日時より新しいものだけを抽出するため)。
+- **目的**: Google Takeoutの視聴履歴(JSON)・検索履歴(JSON)・登録チャンネル(CSV)を読み込み、視聴履歴のうち未取り込みの新規動画のみをCSV・Google Spreadsheetへ連番IDを振って追記する。検索履歴・登録チャンネルは現状取得のみで永続化は行わない([architecture.md](../dev/architecture.md)「技術的制約・既知のリスク」参照)。再実行しても、既に追記済みの動画は重複追記されない(CSVの最新日時より新しいものだけを抽出するため)。
 
 ## 引数・オプション
 
