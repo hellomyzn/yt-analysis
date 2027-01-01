@@ -141,21 +141,19 @@ class VideoService:
 
         csv_next_id = VideoService.get_csv_next_id(lv)
 
-        header_gap = 1
         ids = self.gss_repo.retrieve_column_values(2)
         gss_next_id = VideoService.get_gss_next_id(ids)
-        gss_next_empty_row = int(len(ids)) + header_gap
 
+        videos_to_gss = []
         for video in videos:
             video_to_csv = video.copy()
             video_to_csv.insert(0, csv_next_id)
+            self.csv_repo.add(video_to_csv)
+            csv_next_id += 1
 
             video_to_gss = video.copy()
             video_to_gss.insert(0, gss_next_id)
-
-            self.csv_repo.add(video_to_csv)
-            self.gss_repo.add(video_to_gss, gss_next_empty_row)
-
-            csv_next_id += 1
+            videos_to_gss.append(video_to_gss)
             gss_next_id += 1
-            gss_next_empty_row += 1
+
+        self.gss_repo.add_many(videos_to_gss)
