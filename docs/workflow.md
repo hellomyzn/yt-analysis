@@ -16,10 +16,13 @@ flowchart TD
     C --> D["🤖 VideoServiceが視聴履歴JSONを読み込み\n広告・取得不能データを除外"]:::auto
     D --> E["🤖 CSVの最新日時と比較し\n未取り込みの新規動画のみ抽出"]:::auto
     E --> F["🤖 新規動画にIDを採番し\nCSV・Google Spreadsheetへ追記"]:::auto
-    C --> G["🤖 SearchKeywordServiceが検索履歴JSONを読み込み\n広告を除外(現状は取得のみ、永続化は未実装)"]:::auto
+    C --> G["🤖 SearchKeywordServiceが検索履歴JSONを読み込み\n広告を除外"]:::auto
+    G --> G2["🤖 CSVの最新日時と比較し\n未取り込みの新規検索キーワードのみ抽出"]:::auto
+    G2 --> G3["🤖 新規検索キーワードにIDを採番し\nCSV・Google Spreadsheetへ追記"]:::auto
     C --> H["🤖 SubscriptionServiceが登録チャンネルCSVを読み込み\n(現状は取得のみ、永続化は未実装)"]:::auto
     F --> I["🧑 Google Spreadsheet/CSVを見て分析する"]:::human
+    G3 --> I
 ```
 
 - `make run`は`make up`(コンテナ起動)→`python main.py`実行→`make down`(コンテナ停止)を1コマンドで行う。
-- 検索キーワード・登録チャンネルは現状`retrieve_*()`でデータ取得のみ行い、永続化(CSV/GSS追記)は実装されていない([product-requirements.md](./product-requirements.md)・[architecture.md](./dev/architecture.md)「技術的制約・既知のリスク」参照)。
+- 登録チャンネルは現状`retrieve_subscription()`でデータ取得のみ行い、永続化(CSV/GSS追記)は実装されていない([product-requirements.md](./product-requirements.md)・[architecture.md](./dev/architecture.md)「技術的制約・既知のリスク」参照)。検索キーワードは視聴履歴の動画と同じパターンで永続化される。
