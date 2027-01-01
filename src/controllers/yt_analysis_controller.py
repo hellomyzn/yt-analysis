@@ -1,6 +1,7 @@
 import logging
 from configparser import ConfigParser
 
+from repositories.videos.gss_video_repository import GssWriteError
 from services.search_keyword_service import SearchKeywordService
 from services.subscription_service import SubscriptionService
 from services.video_service import CsvGssMismatchError, VideoService
@@ -31,7 +32,7 @@ class YtAnalysisController(object):
         if new_videos:
             try:
                 vs.add_new_videos(new_videos)
-            except CsvGssMismatchError as e:
+            except (CsvGssMismatchError, GssWriteError) as e:
                 logger_pro.error(str(e))
                 print(f"ERROR: {e}")
                 return

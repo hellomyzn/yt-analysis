@@ -1,8 +1,9 @@
 from unittest.mock import MagicMock, patch
 
 import gspread
+import pytest
 import requests
-from repositories.videos.gss_video_repository import GssVideoRepository
+from repositories.videos.gss_video_repository import GssVideoRepository, GssWriteError
 
 
 def make_repo(ws=None):
@@ -69,6 +70,20 @@ class TestAddMany:
         repo = make_repo(ws)
 
         repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]])
+
+        assert ws.append_rows.call_count == 2
+        mock_sleep.assert_called_once_with(60)
+
+    @patch("repositories.videos.gss_video_repository.time.sleep")
+    def test_raises_gss_write_error_when_all_attempts_fail(self, mock_sleep):
+        # 2回ともAPIErrorで失敗した場合、例外を握りつぶさずGssWriteErrorとして
+        # 送出する(呼び出し元が「CSVには書き込まれたがGSSには未反映」と気づけるように)。
+        ws = MagicMock()
+        ws.append_rows.side_effect = gspread.exceptions.APIError(MagicMock())
+        repo = make_repo(ws)
+
+        with pytest.raises(GssWriteError):
+            repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]])
 
         assert ws.append_rows.call_count == 2
         mock_sleep.assert_called_once_with(60)

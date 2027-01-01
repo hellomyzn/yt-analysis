@@ -9,6 +9,10 @@ from google.oauth2.service_account import Credentials
 logger_pro = logging.getLogger("production")
 
 
+class GssWriteError(Exception):
+    """GSSへの書き込みがリトライしても失敗した場合に送出する。"""
+
+
 class GssVideoRepository(object):
     def __init__(self):
         config_file = "config/config.ini"
@@ -73,16 +77,26 @@ class GssVideoRepository(object):
             return
 
         rows = GssVideoRepository.build_rows(videos)
+        max_attempts = 2
+        last_error = None
 
-        try:
-            self.ws.append_rows(rows, value_input_option="USER_ENTERED")
-        except gspread.exceptions.APIError as exc:
-            print(f"API ERROR: {exc}")
-            time.sleep(60)
-            self.ws.append_rows(rows, value_input_option="USER_ENTERED")
-        except requests.exceptions.ConnectionError as exc:
-            print(f"Connection Error: {exc}")
-            time.sleep(60)
-            self.ws.append_rows(rows, value_input_option="USER_ENTERED")
+        for attempt in range(1, max_attempts + 1):
+            try:
+                self.ws.append_rows(rows, value_input_option="USER_ENTERED")
+                return
+            except gspread.exceptions.APIError as exc:
+                print(f"API ERROR: {exc}")
+                last_error = exc
+            except requests.exceptions.ConnectionError as exc:
+                print(f"Connection Error: {exc}")
+                last_error = exc
 
-        return None
+            if attempt < max_attempts:
+                time.sleep(60)
+
+        # リトライしても失敗した場合、ここで例外を握りつぶすと「CSVにはN件書き込まれたが
+        # GSSには1件も反映されていない」状態に気づけないまま処理が正常終了してしまうため、
+        # 呼び出し元(VideoService.add_new_videos → controller)が捕捉できる例外として送出する。
+        raise GssWriteError(
+            f"GSSへの書き込みが{max_attempts}回とも失敗しました({len(videos)}件の新規動画が未反映です): {last_error}"
+        ) from last_error
