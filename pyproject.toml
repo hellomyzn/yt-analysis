@@ -15,11 +15,11 @@ omit = [
 ]
 
 [tool.coverage.report]
-# ブートストラップ中の暫定値(2027-01-01導入時点でシードテストのみで実測39%だったため、
-# 安全マージンを見て35に設定)。テストを追加するたびに引き上げる
-# (.steering/20270101-adopt-claude-dev-environment/tasklist.md「次回以降のタスク」参照)。
-# 最終的な目標は80%。
-fail_under = 35
+# ブートストラップ中の暫定値。2027-01-01にCSV/GSS整合性チェックのテストを追加し
+# 実測60.88%まで上がったため、安全マージンを見て55に引き上げた。テストを追加する
+# たびに引き上げる(.steering/20270101-adopt-claude-dev-environment/tasklist.md
+# 「次回以降のタスク」参照)。最終的な目標は80%。
+fail_under = 55
 exclude_also = [
     "if __name__ == .__main__.:",
 ]

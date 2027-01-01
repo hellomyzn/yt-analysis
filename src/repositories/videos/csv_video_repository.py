@@ -1,31 +1,30 @@
 import csv
-from configparser import ConfigParser
 import logging
+import os
+from configparser import ConfigParser
+
 from config import CSV_DIR_PATH
 
-logger_pro = logging.getLogger('production')
+logger_pro = logging.getLogger("production")
+
 
 class CsvVideoRepository(object):
     def __init__(self):
-        config_file = 'config/config.ini'
+        config_file = "config/config.ini"
         CONFIG = ConfigParser()
         CONFIG.read(config_file)
         self.path = f"{CSV_DIR_PATH}/videos.csv"
 
     @classmethod
     def tail(cls, path: str, n: int) -> list:
-        with open(path, 'r') as f:
-            # skip header
-            f.readline()
-            # read all
-            lines = f.readlines()
-            tail_lines = []
-            for line in lines[-n:]:
-                l = list(line.strip().split(','))
-                tail_lines.append(l)
+        # csv.readerで読む(タイトルにカンマを含む行があると、素朴なsplit(',')では
+        # 列がズレるため。2027-01-01のCSV/GSS差分調査で実データに3,345件の該当を確認済み)
+        with open(path, "r", newline="", encoding="utf_8") as f:
+            reader = csv.reader(f)
+            rows = list(reader)
 
-        return tail_lines
-
+        data_rows = rows[1:]  # skip header
+        return data_rows[-n:] if data_rows else []
 
     def get_all(self) -> list:
         return []
@@ -34,11 +33,10 @@ class CsvVideoRepository(object):
         latest_video = CsvVideoRepository.tail(self.path, 1)
         return latest_video
 
-
     def add(self, video: int) -> None:
-        with open (self.path, 'a', encoding='utf_8', newline='') as f:
+        with open(self.path, "a", encoding="utf_8", newline="") as f:
             writer = csv.writer(f)
             writer.writerow(video)
+            f.flush()
+            os.fsync(f.fileno())
         return None
-
-

@@ -1,25 +1,25 @@
 import logging
 from configparser import ConfigParser
 
-from utils.logger import Logger
-from services.video_service import VideoService
 from services.search_keyword_service import SearchKeywordService
 from services.subscription_service import SubscriptionService
+from services.video_service import CsvGssMismatchError, VideoService
+from utils.logger import Logger
 
-logger_pro = logging.getLogger('production')
+logger_pro = logging.getLogger("production")
 
 
 class YtAnalysisController(object):
     def __init__(self):
-        config_file = 'config/config.ini'
+        config_file = "config/config.ini"
         self.config = ConfigParser()
         self.config.read(config_file)
 
     def update(self):
         """update"""
 
-        Logger().setup_logging(self.config['LOG']['LOG_CONFIG_PATH'])
-        logger_pro.info('Start app')
+        Logger().setup_logging(self.config["LOG"]["LOG_CONFIG_PATH"])
+        logger_pro.info("Start app")
 
         # retrieve new video data
         vs = VideoService()
@@ -29,7 +29,12 @@ class YtAnalysisController(object):
 
         new_videos = vs.retrieve_new_videos(videos)
         if new_videos:
-            vs.add_new_videos(new_videos)
+            try:
+                vs.add_new_videos(new_videos)
+            except CsvGssMismatchError as e:
+                logger_pro.error(str(e))
+                print(f"ERROR: {e}")
+                return
         else:
             print("there is no new videos")
 
