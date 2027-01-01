@@ -1,7 +1,9 @@
 import logging
 from configparser import ConfigParser
 
+from repositories.search_keywords.gss_search_keyword_repository import GssWriteError as SearchKeywordGssWriteError
 from repositories.videos.gss_video_repository import GssWriteError
+from services.search_keyword_service import CsvGssMismatchError as SearchKeywordCsvGssMismatchError
 from services.search_keyword_service import SearchKeywordService
 from services.subscription_service import SubscriptionService
 from services.video_service import CsvGssMismatchError, VideoService
@@ -39,11 +41,21 @@ class YtAnalysisController(object):
         else:
             print("there is no new videos")
 
-        # get search data
+        # retrieve new search keyword data
         sks = SearchKeywordService()
         search_keywords, search_ads = sks.retrieve_search_keywords()
         del search_ads
-        del search_keywords
+
+        new_search_keywords = sks.retrieve_new_search_keywords(search_keywords)
+        if new_search_keywords:
+            try:
+                sks.add_new_search_keywords(new_search_keywords)
+            except (SearchKeywordCsvGssMismatchError, SearchKeywordGssWriteError) as e:
+                logger_pro.error(str(e))
+                print(f"ERROR: {e}")
+                return
+        else:
+            print("there is no new search keywords")
 
         # get subscirpiton data
         ss = SubscriptionService()
