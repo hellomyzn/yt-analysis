@@ -55,3 +55,31 @@ class TestCheckCsvGssConsistency:
 
         with pytest.raises(CsvGssMismatchError):
             service.check_csv_gss_consistency(LATEST_CSV_VIDEO)
+
+
+class TestAddNewVideos:
+    def test_writes_csv_per_video_and_gss_in_a_single_batch(self):
+        csv_repo = MagicMock()
+        csv_repo.get_latest_video.return_value = LATEST_CSV_VIDEO  # latest id=5, url matches gss below
+        gss_repo = MagicMock()
+        gss_repo.get_latest_video_url.return_value = "https://example.com/a"
+        gss_repo.retrieve_column_values.return_value = ["Id", "1", "2", "3", "4", "5"]  # next id=6
+        service = make_service(csv_repo=csv_repo, gss_repo=gss_repo)
+
+        videos = [
+            ["title1", "channel1", "https://example.com/b", "t1"],
+            ["title2", "channel2", "https://example.com/c", "t2"],
+        ]
+
+        service.add_new_videos(videos)
+
+        assert csv_repo.add.call_args_list == [
+            (([6, "title1", "channel1", "https://example.com/b", "t1"],),),
+            (([7, "title2", "channel2", "https://example.com/c", "t2"],),),
+        ]
+        gss_repo.add_many.assert_called_once_with(
+            [
+                [6, "title1", "channel1", "https://example.com/b", "t1"],
+                [7, "title2", "channel2", "https://example.com/c", "t2"],
+            ]
+        )

@@ -3,6 +3,7 @@ import time
 from configparser import ConfigParser
 
 import gspread
+import requests
 from google.oauth2.service_account import Credentials
 
 logger_pro = logging.getLogger("production")
@@ -18,7 +19,6 @@ class GssVideoRepository(object):
             CONFIG["GSPREAD"]["SPREADSHEET_KEY"],
             CONFIG["GSPREAD"]["SPREADSHEET_NAME_VIDEO"],
         )
-        self.sleep_time_sec = 1
 
     @classmethod
     def connect_gspread(cls, jsonf: str, key: str, sheet_name: str) -> gspread:
@@ -59,24 +59,30 @@ class GssVideoRepository(object):
         url_values = self.retrieve_column_values(5)
         return GssVideoRepository.extract_latest_url(url_values)
 
-    def add(self, video: list, row: int) -> None:
-        import requests
+    @classmethod
+    def build_rows(cls, videos: list) -> list:
+        # A列(1列目)は使わず、id以降をB列から書き込む既存のセル配置(id=2,title=3,
+        # channel=4,url=5,timestamp=6)に合わせるため、先頭に空文字を1つ入れる。
+        return [["", *(str(value) for value in video)] for video in videos]
 
-        for col, value in enumerate(video, start=2):
-            try:
-                self.ws.update_cell(row, col, str(value))
-                time.sleep(self.sleep_time_sec)
-            except gspread.exceptions.APIError as exc:
-                print(f"API ERROR: {exc}")
-                time.sleep(60)
-                self.ws.update_cell(row, col, str(value))
-                print(f"Successed: row: {row}, col: {col}, value: {value}")
-                time.sleep(self.sleep_time_sec)
-            except requests.exceptions.ConnectionError as exc:
-                print(f"Connection Error: {exc}")
-                time.sleep(60)
-                self.ws.update_cell(row, col, str(value))
-                print(f"Successed: row: {row}, col: {col}, value: {value}")
-                time.sleep(self.sleep_time_sec)
+    def add_many(self, videos: list) -> None:
+        # 以前は動画1件ごとにupdate_cellを5回(列ごと)呼んでいたが、新規動画をまとめて
+        # append_rowsで1回のAPI呼び出しに集約する(Issue #6)。append_rowsは既存データの
+        # 直後に自動で追記するため、書き込み先の行番号を自前で計算する必要も無くなった。
+        if not videos:
+            return
+
+        rows = GssVideoRepository.build_rows(videos)
+
+        try:
+            self.ws.append_rows(rows, value_input_option="USER_ENTERED")
+        except gspread.exceptions.APIError as exc:
+            print(f"API ERROR: {exc}")
+            time.sleep(60)
+            self.ws.append_rows(rows, value_input_option="USER_ENTERED")
+        except requests.exceptions.ConnectionError as exc:
+            print(f"Connection Error: {exc}")
+            time.sleep(60)
+            self.ws.append_rows(rows, value_input_option="USER_ENTERED")
 
         return None

@@ -1,4 +1,77 @@
+from unittest.mock import MagicMock, patch
+
+import gspread
+import requests
 from repositories.videos.gss_video_repository import GssVideoRepository
+
+
+def make_repo(ws=None):
+    # __init__は実際にGoogle Sheets APIへ接続するため、インスタンス生成をバイパスして
+    # self.wsだけをモックに差し替える(development-guidelines.mdのテスト方針参照)。
+    repo = object.__new__(GssVideoRepository)
+    repo.ws = ws or MagicMock()
+    return repo
+
+
+class TestBuildRows:
+    def test_prepends_blank_column_a(self):
+        videos = [[101, "title1", "channel1", "https://example.com/a", "2026-01-01 00:00:00"]]
+        assert GssVideoRepository.build_rows(videos) == [
+            ["", "101", "title1", "channel1", "https://example.com/a", "2026-01-01 00:00:00"]
+        ]
+
+    def test_handles_multiple_videos(self):
+        videos = [
+            [101, "title1", "channel1", "https://example.com/a", "t1"],
+            [102, "title2", "channel2", "https://example.com/b", "t2"],
+        ]
+        rows = GssVideoRepository.build_rows(videos)
+        assert len(rows) == 2
+        assert rows[1] == ["", "102", "title2", "channel2", "https://example.com/b", "t2"]
+
+
+class TestAddMany:
+    def test_does_nothing_when_no_videos(self):
+        ws = MagicMock()
+        repo = make_repo(ws)
+
+        repo.add_many([])
+
+        ws.append_rows.assert_not_called()
+
+    def test_appends_all_rows_in_a_single_call(self):
+        ws = MagicMock()
+        repo = make_repo(ws)
+        videos = [[101, "title1", "channel1", "https://example.com/a", "t1"]]
+
+        repo.add_many(videos)
+
+        ws.append_rows.assert_called_once_with(
+            [["", "101", "title1", "channel1", "https://example.com/a", "t1"]],
+            value_input_option="USER_ENTERED",
+        )
+
+    @patch("repositories.videos.gss_video_repository.time.sleep")
+    def test_retries_once_on_api_error(self, mock_sleep):
+        ws = MagicMock()
+        ws.append_rows.side_effect = [gspread.exceptions.APIError(MagicMock()), None]
+        repo = make_repo(ws)
+
+        repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]])
+
+        assert ws.append_rows.call_count == 2
+        mock_sleep.assert_called_once_with(60)
+
+    @patch("repositories.videos.gss_video_repository.time.sleep")
+    def test_retries_once_on_connection_error(self, mock_sleep):
+        ws = MagicMock()
+        ws.append_rows.side_effect = [requests.exceptions.ConnectionError(), None]
+        repo = make_repo(ws)
+
+        repo.add_many([[101, "title1", "channel1", "https://example.com/a", "t1"]])
+
+        assert ws.append_rows.call_count == 2
+        mock_sleep.assert_called_once_with(60)
 
 
 class TestExtractLatestUrl:
