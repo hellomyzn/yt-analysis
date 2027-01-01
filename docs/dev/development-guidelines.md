@@ -101,6 +101,7 @@ PEP8に準拠する(既存コード全体で一貫している実際の慣習を
 
 - コミットメッセージは変更の「なぜ」が分かるよう簡潔に書く(既存の履歴のスタイル`update:`/`add:`/`remove:`等を踏襲。`feat:`/`fix:`のようなConventional Commits形式のprefixは使わない)。
 - 1コミット=1変更の粒度を保つ。複数の無関係な変更を1コミットに混ぜない。
+  - **例外**: ルール・ドキュメント・ツール一式の初期導入(例: 本プロジェクトへのClaude開発ルール一式の移植)のように、個々のファイルに分割しても意味のある単位にならない不可分な枠組み構築作業は、1コミットにまとめることを許容する。通常の機能追加・バグ修正・リファクタはこの例外の対象にしない。
 - 取り込んだTakeoutの生データ・ログ・サービスアカウントJSONなどの生成物・秘匿情報はコミットしない。
 
 ### Pull Request・レビュー運用
@@ -120,6 +121,7 @@ PEP8に準拠する(既存コード全体で一貫している実際の慣習を
   - **バージョンを固定すること**: `ruff format`の出力はruffのバージョン間で変わりうる。バージョンを上げる場合は`infra/docker/python/Dockerfile`のバージョンと`pyproject.toml`のコメントを同時に更新し、コンテナを再ビルド後`make format`を実行してから一括コミットする。
   - `line-length = 120`、`select = ["E", "F", "I", "W"]`(pycodestyle+pyflakes+isort)、`ignore = ["E501"]`。
   - 手動実行: `make lint`(lintのみ)、`make format`(整形を適用)、`make format-check`(整形崩れの検出のみ)、`make check`(lint+format-check+testをまとめて実行)。
+  - **既知の状態(2027-01-01導入時点)**: 導入時点で`src/`全体への一括`ruff format`/`ruff check --fix`は実施していない(大規模な無関係の差分になるため)。そのため現時点では**`make lint`・`make check`はリポジトリ全体を対象にすると必ず失敗する**(既存コードのimport順序・末尾空白・`not 'subtitles' in w`等、計16件の既存lint違反が残っている)。新規コミットの品質は、ステージ済みファイルのみを対象にする下記「層1」(`.githooks/pre-commit`)で担保する設計のため、これらのコマンドが repository 全体に対して失敗すること自体は想定どおりであり、原因不明のバグではない。既存ファイルは実際に変更するコミットのタイミングで順次整形される想定。
 
 ### 層1: Gitネイティブのpre-commitフック(`.githooks/pre-commit`)
 
@@ -133,7 +135,8 @@ PEP8に準拠する(既存コード全体で一貫している実際の慣習を
 Claude Code自身がツールを実行する前後に動く層。人間が直接コミットする場合は経由しないため、層1の代替ではなく補完。
 
 - **PostToolUse(`Edit|Write`)** → `.claude/hooks/post-edit-format.sh`: 編集・新規作成された`.py`ファイルをコンテナ内の`ruff format`で即座に自動整形する(ブロックしない。コンテナが起動していない場合は何もしない)。
-- **PreToolUse(`Bash`)** → `.claude/hooks/pre-commit-gate.sh`: 実行しようとしているBashコマンドに`git commit`が含まれる場合のみ、`.githooks/pre-commit`(層1と同じロジックを再利用)を呼び出す。失敗時はexit code 2でBashツール呼び出し自体をブロックする。
+- **PreToolUse(`Bash`)** → `.claude/hooks/pre-commit-gate.sh`: 実行しようとしているBashコマンドが`git commit`を実行するものと判定した場合のみ、`.githooks/pre-commit`(層1と同じロジックを再利用)を呼び出す。失敗時はexit code 2でBashツール呼び出し自体をブロックする。
+  - **検知はベストエフォート、最終防衛線ではない**: `git commit`の判定は正規表現による簡易検知であり、完全なshell解析ではない。`git -C <dir> commit`・`git --no-pager commit`・`ENV=val git commit`・`(git commit ...)`のような一般的な記法には対応しているが、未知の難読化・回避経路が残りうる(逆に`git log --grep commit`のようにクォート無しで`commit`という単語が引数に来る場合は誤検知しうる)。そのため本層は「Claude Code経由のコミット試行を早い段階で捉えるベストエフォートの早期警告」と位置付け、最終防衛線は層1(`.githooks/pre-commit`、`core.hooksPath`経由で全てのコミット経路に効く)に置く。**層1の有効化(`git config core.hooksPath .githooks`)は手動・任意のままだが、本層だけに依存せず早めに有効化することを推奨する**(`.steering/20270101-adopt-claude-dev-environment/tasklist.md`「次回以降のタスク」参照)。
 
 ## ドキュメント更新ルール
 

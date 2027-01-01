@@ -19,6 +19,8 @@
 | `make test` | `pytest --cov`実行(カバレッジ`fail_under`未満で失敗。現状ブートストラップ中の暫定値、[development-guidelines.md](./docs/dev/development-guidelines.md)「品質ゲート」参照) |
 | `make check` | `lint` + `format-check` + `test`をまとめて実行 |
 
+> **注**: 2027-01-01のlint/testツール導入時点で`src/`全体への一括整形は行っていないため、`make lint`・`make check`は既存コードの違反が原因で現状必ず失敗する(想定どおりの挙動であり原因不明のバグではない)。新規コミットの品質は`.githooks/pre-commit`(ステージ済みファイルのみ対象)で担保する。詳細は[development-guidelines.md](./docs/dev/development-guidelines.md)「品質ゲート」参照。
+
 コーディング規約・レイヤーの責務・テスト方針・ログ設計・Git規約等は[development-guidelines.md](./docs/dev/development-guidelines.md)を参照。
 
 ## プロジェクト構造

@@ -7,9 +7,15 @@
 command=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 
 # 単純な部分一致("git commit"を含む)だと、`git log --grep "git commit"`のような
-# 無関係なコマンドにも誤反応する。コマンド区切り(;/&/|/行頭)の直後に
-# `git commit`が来る場合のみ対象にする(クォート内の文字列等を除外するため)。
-if ! printf '%s' "$command" | grep -qE '(^|[;&|])[[:space:]]*git[[:space:]]+commit([[:space:]]|$)'; then
+# 無関係なコマンドにも誤反応する。コマンド区切り(;/&/|/(/行頭)の直後に`git`が来て、
+# (env代入や`-C <dir>`・`--no-pager`等のグローバルオプションを挟んだ上で)`commit`に
+# 到達する場合のみ対象にする。完全な shell 解析ではないため、`git log --grep commit`
+# (クォート無しでcommitという単語が引数に来る場合)のような残存する誤検知や、
+# このパターンで拾いきれない未知の回避経路が残りうる。本フックは飽くまで早期警告の
+# ベストエフォート層であり、最終防衛線は`.githooks/pre-commit`
+# (`git config core.hooksPath .githooks`で有効化、全コミット経路に効く)側に置く
+# 設計であることをdocs/dev/development-guidelines.md「品質ゲート」に明記している。
+if ! printf '%s' "$command" | grep -qE '(^|[;&|([:space:]])git([[:space:]]+(-[A-Za-z0-9]+|--[A-Za-z0-9.-]+(=[^[:space:]]*)?|-C[[:space:]]+[^[:space:]]+|[A-Za-z0-9_./=-]+))*[[:space:]]+commit([[:space:]]|$)'; then
     exit 0
 fi
 
