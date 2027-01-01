@@ -18,11 +18,11 @@ omit = [
 ]
 
 [tool.coverage.report]
-# ブートストラップ中の暫定値。2027-01-01にGSS一括更新(Issue #6)のテストを追加し
-# 実測77.03%まで上がったため、安全マージンを見て75に引き上げた(最終目標の80%まで
-# あと一歩)。テストを追加するたびに引き上げる
+# 2027-01-01、Issue #1対応でretrieve_videos()のテストを追加し実測87.14%まで
+# 上がったため、安全マージンを見て85に引き上げた(最終目標の80%を上回った)。
+# テストを追加するたびに引き上げる
 # (.steering/20270101-adopt-claude-dev-environment/tasklist.md「次回以降のタスク」参照)。
-fail_under = 75
+fail_under = 85
 exclude_also = [
     "if __name__ == .__main__.:",
 ]

@@ -25,3 +25,21 @@ class TestGetGssNextId:
 
     def test_returns_one_when_only_header_present(self):
         assert VideoService.get_gss_next_id(["ID"]) == 1
+
+
+class TestNormalizeTitle:
+    def test_replaces_embedded_newline_with_space(self):
+        # Issue #1: タイトルに改行が含まれるとCSVが複数行にまたがって見える
+        title = "今まで泣いたのは、カード乱闘がなくなったときだけ。\nみんなはいつ戻ってきてほしい？"
+        assert VideoService.normalize_title(title) == (
+            "今まで泣いたのは、カード乱闘がなくなったときだけ。 みんなはいつ戻ってきてほしい？"
+        )
+
+    def test_collapses_multiple_whitespace(self):
+        assert VideoService.normalize_title("workouts,  cooking,\toutfits") == "workouts, cooking, outfits"
+
+    def test_leaves_single_line_title_unchanged(self):
+        assert VideoService.normalize_title("normal title") == "normal title"
+
+    def test_returns_empty_string_for_whitespace_only(self):
+        assert VideoService.normalize_title("   \n  ") == ""
