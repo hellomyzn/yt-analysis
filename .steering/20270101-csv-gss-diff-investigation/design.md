@@ -40,4 +40,4 @@ gss_next_id = VideoService.get_gss_next_id(ids)
 
 ## 対応方針(既存データの補修)
 
-CSV側に欠落している1件(id=128305の動画)をどう扱うかはユーザーの判断を仰ぐ(`footprints/`配下の実データはリポジトリ外・本人の私物データであり、無断で書き換えない)。検討した選択肢は[decisions.md](./decisions.md)参照。
+CSVに残っているID重複([blockers.md](./blockers.md)参照)をどう扱うかはユーザーの判断を仰ぐ(`footprints/`配下の実データはリポジトリ外・本人の私物データであり、無断で書き換えない)。検討した選択肢・実施内容は[decisions.md](./decisions.md)参照。
