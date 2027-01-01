@@ -17,6 +17,13 @@ class CsvGssMismatchError(Exception):
 class VideoService:
     """Video Service"""
 
+    @classmethod
+    def normalize_title(cls, title: str) -> str:
+        # タイトルに改行・連続空白が含まれると、CSVが複数行にまたがって見えたり
+        # (Issue #1)、GSSのセルが複数行表示になったりするため、空白類
+        # (改行・タブ・連続スペース等)を単一スペースに正規化して1行に収める。
+        return " ".join(title.split())
+
     def __init__(self, json_repo=None, csv_repo=None, gss_repo=None):
         config_file = "config/config.ini"
         config = ConfigParser()
@@ -49,7 +56,7 @@ class VideoService:
             if title_prefix != "Watched":
                 continue
 
-            title = w["title"].lstrip("Watched ")
+            title = VideoService.normalize_title(w["title"].lstrip("Watched "))
 
             if title == "Answered survey question":
                 video_ads.append(w)
