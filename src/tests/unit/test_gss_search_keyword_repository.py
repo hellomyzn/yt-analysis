@@ -15,9 +15,13 @@ def make_repo(ws=None):
 
 
 class TestBuildRows:
-    def test_converts_values_to_strings(self):
+    def test_expands_to_six_columns_with_blank_gap_columns(self):
+        # 実際の"search keywords"タブはB=Id, C=Keyword, D〜F=未使用の空白列, G=Timestamp
+        # という構成のため、[id, keyword, timestamp]をB〜G列分の6要素に展開する。
         search_keywords = [[101, "keyword1", "2026-01-01 00:00:00"]]
-        assert GssSearchKeywordRepository.build_rows(search_keywords) == [["101", "keyword1", "2026-01-01 00:00:00"]]
+        assert GssSearchKeywordRepository.build_rows(search_keywords) == [
+            ["101", "keyword1", "", "", "", "2026-01-01 00:00:00"]
+        ]
 
     def test_handles_multiple_search_keywords(self):
         search_keywords = [
@@ -26,15 +30,15 @@ class TestBuildRows:
         ]
         rows = GssSearchKeywordRepository.build_rows(search_keywords)
         assert len(rows) == 2
-        assert rows[1] == ["102", "keyword2", "t2"]
+        assert rows[1] == ["102", "keyword2", "", "", "", "t2"]
 
 
 class TestBuildRange:
     def test_single_row(self):
-        assert GssSearchKeywordRepository.build_range(start_row=152, count=1) == "B152:D152"
+        assert GssSearchKeywordRepository.build_range(start_row=152, count=1) == "B152:G152"
 
     def test_multiple_rows(self):
-        assert GssSearchKeywordRepository.build_range(start_row=152, count=3) == "B152:D154"
+        assert GssSearchKeywordRepository.build_range(start_row=152, count=3) == "B152:G154"
 
 
 class TestAddMany:
@@ -54,8 +58,8 @@ class TestAddMany:
         repo.add_many(search_keywords, start_row=152)
 
         ws.update.assert_called_once_with(
-            range_name="B152:D152",
-            values=[["101", "keyword1", "t1"]],
+            range_name="B152:G152",
+            values=[["101", "keyword1", "", "", "", "t1"]],
             value_input_option="USER_ENTERED",
         )
 
@@ -69,7 +73,7 @@ class TestAddMany:
 
         repo.add_many(search_keywords, start_row=152)
 
-        assert ws.update.call_args.kwargs["range_name"] == "B152:D153"
+        assert ws.update.call_args.kwargs["range_name"] == "B152:G153"
 
     @patch("repositories.search_keywords.gss_search_keyword_repository.time.sleep")
     def test_retries_once_on_api_error(self, mock_sleep):
@@ -120,3 +124,34 @@ class TestExtractLatestTimestamp:
 
     def test_returns_none_when_empty(self):
         assert GssSearchKeywordRepository.extract_latest_timestamp([]) is None
+
+
+class TestGetLatestSearchKeywordTimestamp:
+    def test_reads_column_g_not_d(self):
+        # Timestamp列はG列(col=7)。videosタブと異なりB〜D列の連続構成ではない
+        # (blockers.md参照)。
+        ws = MagicMock()
+        ws.col_values.return_value = ["Timestamps", "2026-01-01 00:00:00"]
+        repo = make_repo(ws)
+
+        assert repo.get_latest_search_keyword_timestamp() == "2026-01-01 00:00:00"
+        ws.col_values.assert_called_once_with(7)
+
+
+class TestGetNextEmptyRow:
+    def test_returns_raw_count_plus_one(self):
+        # 生の(空文字列を除去しない)件数を使う。"search keywords"タブは1行目が空白・
+        # 2行目がヘッダーのため、空文字列を除去すると次の空き行番号がヘッダー行と
+        # 重なってしまう(blockers.md参照)。
+        ws = MagicMock()
+        ws.col_values.return_value = ["", "Id"]
+        repo = make_repo(ws)
+
+        assert repo.get_next_empty_row(2) == 3
+
+    def test_does_not_strip_interior_blanks(self):
+        ws = MagicMock()
+        ws.col_values.return_value = ["", "Id", "1", "2"]
+        repo = make_repo(ws)
+
+        assert repo.get_next_empty_row(2) == 5

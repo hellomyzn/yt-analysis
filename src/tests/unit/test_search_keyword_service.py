@@ -25,3 +25,19 @@ class TestGetGssNextId:
 
     def test_returns_one_when_only_header_present(self):
         assert SearchKeywordService.get_gss_next_id(["ID"]) == 1
+
+
+class TestTimestampsMatch:
+    def test_returns_true_for_identical_strings(self):
+        assert SearchKeywordService._timestamps_match("2026-01-01 00:00:00", "2026-01-01 00:00:00") is True
+
+    def test_returns_true_when_gss_display_drops_leading_zero(self):
+        # G列の日付検証によりGoogle Sheetsが表示形式を変える(秒単位の0埋めが外れる)
+        # ケースの回帰テスト(blockers.md参照)。
+        assert SearchKeywordService._timestamps_match("2026-01-01 00:00:00", "2026-01-01 0:00:00") is True
+
+    def test_returns_false_for_different_timestamps(self):
+        assert SearchKeywordService._timestamps_match("2026-01-01 00:00:00", "2026-01-02 00:00:00") is False
+
+    def test_returns_false_when_gss_value_is_not_a_parseable_timestamp(self):
+        assert SearchKeywordService._timestamps_match("2026-01-01 00:00:00", "not a timestamp") is False

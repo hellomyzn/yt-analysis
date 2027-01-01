@@ -92,6 +92,13 @@ class SearchKeywordService(object):
         検索キーワードにはURLに相当する列が無いため、Timestamp列(秒単位で一意性が高い)を
         突き合わせ対象にする。
 
+        実際の"search keywords"タブのTimestamp列(G列)には日付のみ許可する厳密な
+        データ検証が設定されており、Google Sheetsが入力文字列を日付として解釈して
+        表示形式を変えてしまう(例: "2026-01-01 00:00:00" → "2026-01-01 0:00:00"、
+        時刻の0埋めが外れる)。そのため生文字列のまま比較すると常に不一致になって
+        しまう(実機で確認、.steering/20270101-search-keyword-persistence/blockers.md参照)。
+        `datetime`としてパースしてから比較することで、この表示形式差を吸収する。
+
         CSV・GSSの両方にまだデータが無い(初回実行)場合のみチェックをスキップする。
         片方にだけデータが無い状態は、ファイルが異常にリセットされた可能性がある
         ため不整合として扱う(安全側に倒す)。
@@ -102,12 +109,21 @@ class SearchKeywordService(object):
         if csv_timestamp is None and gss_timestamp is None:
             return
 
-        if csv_timestamp != gss_timestamp:
+        if csv_timestamp is None or gss_timestamp is None or not self._timestamps_match(csv_timestamp, gss_timestamp):
             raise CsvGssMismatchError(
                 f"CSVとGSSの最新検索キーワードが一致しません(csv={csv_timestamp}, gss={gss_timestamp})。"
                 "ID採番がズレている可能性があるため追記を中断しました。"
                 "手動で両ストアの最新行を確認してください。"
             )
+
+    @classmethod
+    def _timestamps_match(cls, csv_timestamp: str, gss_timestamp: str) -> bool:
+        try:
+            return datetime.strptime(csv_timestamp, "%Y-%m-%d %H:%M:%S") == datetime.strptime(
+                gss_timestamp, "%Y-%m-%d %H:%M:%S"
+            )
+        except ValueError:
+            return False
 
     def add_new_search_keywords(self, search_keywords: list) -> None:
         lk = self.csv_repo.get_latest_search_keyword()
@@ -117,7 +133,7 @@ class SearchKeywordService(object):
 
         ids = self.gss_repo.retrieve_column_values(2)
         gss_next_id = SearchKeywordService.get_gss_next_id(ids)
-        gss_start_row = len(ids) + 1
+        gss_start_row = self.gss_repo.get_next_empty_row(2)
 
         search_keywords_to_gss = []
         for search_keyword in search_keywords:

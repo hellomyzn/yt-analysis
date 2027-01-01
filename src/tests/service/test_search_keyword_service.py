@@ -178,6 +178,7 @@ class TestAddNewSearchKeywords:
         gss_repo = MagicMock()
         gss_repo.get_latest_search_keyword_timestamp.return_value = "2026-01-01 00:00:00"
         gss_repo.retrieve_column_values.return_value = ["Id", "1", "2", "3", "4", "5"]  # next id=6
+        gss_repo.get_next_empty_row.return_value = 7  # 生の件数(6)+1
         service = make_service(csv_repo=csv_repo, gss_repo=gss_repo)
 
         search_keywords = [
@@ -196,7 +197,7 @@ class TestAddNewSearchKeywords:
                 [6, "keyword1", "t1"],
                 [7, "keyword2", "t2"],
             ],
-            7,  # start_row = len(ids)(6) + 1
+            7,  # get_next_empty_row(2)の戻り値
         )
 
 
@@ -212,6 +213,7 @@ class TestRerunDoesNotDuplicate:
         gss_repo = MagicMock()
         gss_repo.get_latest_search_keyword_timestamp.return_value = None
         gss_repo.retrieve_column_values.return_value = ["Id"]
+        gss_repo.get_next_empty_row.return_value = 2
 
         service = make_service(csv_repo=csv_repo, gss_repo=gss_repo)
 
@@ -227,6 +229,7 @@ class TestRerunDoesNotDuplicate:
         # GSS側も1回目の書き込みが反映された状態を模倣する
         gss_repo.get_latest_search_keyword_timestamp.return_value = "2026-01-02 00:00:00"
         gss_repo.retrieve_column_values.return_value = ["Id", "1", "2"]
+        gss_repo.get_next_empty_row.return_value = 4
 
         # 2回目の実行(同じ検索履歴全件を再取得したと仮定。make runを連続実行するケース)
         new_keywords_second_run = service.retrieve_new_search_keywords(all_keywords)

@@ -63,7 +63,7 @@ sequenceDiagram
             SKS->>SKCRepo: add(search_keyword)
         end
         SKS->>SKGRepo: add_many(search_keywords, start_row)
-        Note right of SKGRepo: update(range_name="B<行>:D<行>")で1回の呼び出しにまとめて書き込み<br/>リトライしても失敗すればGssWriteErrorを送出
+        Note right of SKGRepo: update(range_name="B<行>:G<行>")で1回の呼び出しにまとめて書き込み<br/>(D〜F列は未使用のスペーサー列、TimestampはG列)<br/>リトライしても失敗すればGssWriteErrorを送出
         SKGRepo-->>SKS: (Google Spreadsheetへ追記完了)
     else new_search_keywordsが空
         Controller-->>User: "there is no new search keywords"

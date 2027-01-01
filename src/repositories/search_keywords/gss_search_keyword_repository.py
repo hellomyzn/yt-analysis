@@ -38,6 +38,18 @@ class GssSearchKeywordRepository(object):
         cols = list(filter(None, self.ws.col_values(col)))
         return cols
 
+    def get_next_empty_row(self, col: int) -> int:
+        """colの生の(空文字列を除去しない)値の件数+1を、次の空き行番号として返す。
+
+        `retrieve_column_values()`は最新値抽出のために空文字列を除去するが、この
+        `search keywords`タブは1行目が空白・2行目がヘッダーという構成(`videos`タブは
+        ヘッダーが1行目で差異が無い)のため、除去後の件数で行番号を計算すると1行目の
+        空白が失われてヘッダー行を書き込み先と誤算出してしまう(実機で確認、
+        .steering/20270101-search-keyword-persistence/blockers.md参照)。行番号計算には
+        生の件数を使う。
+        """
+        return len(self.ws.col_values(col)) + 1
+
     @classmethod
     def extract_latest_timestamp(cls, timestamp_values: list) -> str | None:
         # timestamp_values[0]はヘッダーのため、ヘッダーのみ(1件)の場合はまだデータが無い
@@ -47,28 +59,35 @@ class GssSearchKeywordRepository(object):
         return timestamp_values[-1]
 
     def get_latest_search_keyword_timestamp(self) -> str | None:
-        # Timestamp列(col=4。search_keyword_to_gss=[id, keyword, timestamp]をenumerate(start=2)で
-        # 書き込んでいるため、id=2, keyword=3, timestamp=4)
-        timestamp_values = self.retrieve_column_values(4)
+        # Timestamp列はG列(col=7)。このタブは`videos`タブと異なりB〜D列の連続構成ではなく、
+        # B=Id, C=Keyword, D〜F=未使用の空白列, G=Timestamp(日付のみ許可する厳密な
+        # データ検証付き)という既存の構成になっている(実機で確認、blockers.md参照)。
+        timestamp_values = self.retrieve_column_values(7)
         return GssSearchKeywordRepository.extract_latest_timestamp(timestamp_values)
 
     @classmethod
     def build_rows(cls, search_keywords: list) -> list:
-        return [[str(value) for value in search_keyword] for search_keyword in search_keywords]
+        # [id, keyword, timestamp]を、D〜F列(未使用の空白列)を空文字列で埋めた
+        # B〜G列分の6要素行に展開する。
+        rows = []
+        for search_keyword in search_keywords:
+            id_, keyword, timestamp = search_keyword
+            rows.append([str(id_), str(keyword), "", "", "", str(timestamp)])
+        return rows
 
     @classmethod
     def build_range(cls, start_row: int, count: int) -> str:
         end_row = start_row + count - 1
-        return f"B{start_row}:D{end_row}"
+        return f"B{start_row}:G{end_row}"
 
     def add_many(self, search_keywords: list, start_row: int) -> None:
         """search_keywords: 各要素は[id, keyword, timestamp]のリスト。
         start_row: 書き込み開始行(1-indexed)。呼び出し元(SearchKeywordService.add_new_search_keywords)が
-        retrieve_column_values(2)の結果から計算して渡す。
+        get_next_empty_row(2)の結果から計算して渡す。
 
         `GssVideoRepository.add_many()`と同じ理由(Issue #12: append_rowsがA列を
         テーブル外と誤認識し書き込み先が1列右にずれる不具合)で、書き込み先の範囲
-        (B列〜D列、行番号は明示計算)をAPIに直接指定するupdate()を使う。
+        (B列〜G列、行番号は明示計算)をAPIに直接指定するupdate()を使う。
         """
         if not search_keywords:
             return

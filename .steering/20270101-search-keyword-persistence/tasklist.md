@@ -16,11 +16,14 @@
 - [x] PR作成(`feature/20270101-search-keyword-persistence` → `main`、#17)
 - [x] 別セッションで`/pr-review`を実行
 - [x] レビュー指摘(`docker-compose.yml`のbind mount漏れ、高重要度)への対応(blockers.md/decisions.md参照)
+- [x] 実際の"search keywords"タブでの`make test-integration`実機確認で発覚した列・行番号のズレ、
+      および日付検証列の表示形式差によるCsvGssMismatchErrorの誤検知を修正(blockers.md参照)
 
 ## 完了条件
 
 - [x] 新規の検索キーワードのみがCSV・GSSに追記される(重複追記が起きない)ことをテストで確認(`tests/service/test_search_keyword_service.py::TestRerunDoesNotDuplicate`)。
 - [x] `make run`を連続実行しても既存キーワードが再度追記されないことをテストで検証(同上、および`TestRetrieveNewSearchKeywords::test_returns_empty_when_rerun_with_already_persisted_keywords`)。さらに実機(`docker-compose.yml`修正後)でbind mountが正しくファイルとして機能することを確認済み。
+- [x] 実際のテスト用GSS(作り直し後)に対して`make test-integration`を実行し、2件ともパス・シートの行数が元に戻ることを確認済み。
 
 ## 次回以降のタスク(今回のスコープ外)
 
