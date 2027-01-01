@@ -10,7 +10,7 @@
 ├── docker-compose.yml               # コンテナ定義(python3サービス1つ)
 ├── pyproject.toml                   # ruff/pytest/coverage設定(コンテナ内cwd基準のパスで記述)
 ├── infra/docker/python/Dockerfile   # 実行イメージ定義
-├── docs/                             # 永続的ドキュメント(product-requirements/workflow/glossary + dev/配下)
+├── docs/                             # 永続的ドキュメント(product-requirements/workflow/glossary/design/sequence + dev/配下)
 ├── .steering/                        # 作業単位の記録(.steering/[YYYYMMDD]-[作業タイトル]/)
 ├── .claude/                          # Claude Code設定(settings.json/hooks/skills)
 ├── .githooks/                        # Git nativeなpre-commitフック実体
