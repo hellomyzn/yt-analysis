@@ -28,11 +28,21 @@ sequenceDiagram
     VS-->>Controller: new_videos
     alt new_videosが空でない
         Controller->>VS: add_new_videos(new_videos)
-        VS->>CRepo: get_latest_video() / add(video)
-        VS->>GRepo: retrieve_column_values(2) / add(video, row)
+        VS->>CRepo: get_latest_video()
+        VS->>VS: check_csv_gss_consistency(latest_csv)
+        Note right of VS: CSV/GSSの最新URLが不一致ならCsvGssMismatchErrorを送出
+        VS->>GRepo: retrieve_column_values(2)
+        loop 新規動画ごと
+            VS->>CRepo: add(video)
+        end
+        VS->>GRepo: add_many(videos, start_row)
+        Note right of GRepo: update(range_name="B<行>:F<行>")で1回の呼び出しにまとめて書き込み<br/>リトライしても失敗すればGssWriteErrorを送出
         GRepo-->>VS: (Google Spreadsheetへ追記完了)
     else new_videosが空
         Controller-->>User: "there is no new videos"
+    end
+    alt CsvGssMismatchError / GssWriteErrorが送出された場合
+        Controller-->>User: "ERROR: ..." をログ・標準出力し処理を中断
     end
     Controller->>SKS: retrieve_search_keywords()
     SKS-->>Controller: (search_keywords, search_ads)(現状破棄)

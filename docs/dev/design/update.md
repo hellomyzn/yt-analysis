@@ -24,9 +24,9 @@
 | ステップ | ファイルパス:関数名 | 内容 |
 |---|---|---|
 | 1. ルーティング | `main.py` | `YtAnalysisController().update()`を呼ぶだけ |
-| 2. バリデーション | `services/video_service.py:VideoService.retrieve_videos()` | 視聴履歴JSONの各要素について、`details`キーを持つもの(広告)・`subtitles`キーを持たないもの(取得不能)・タイトルが`Watched`で始まらないもの・`Answered survey question`を除外する |
+| 2. バリデーション | `services/video_service.py:VideoService.retrieve_videos()` | 視聴履歴JSONの各要素について、`details`キーを持つもの(広告)・`subtitles`キーを持たないもの(取得不能)・タイトルが`Watched`で始まらないもの・`Answered survey question`を除外する。タイトルは`normalize_title()`で改行・連続空白を単一スペースに正規化する(Issue #1) |
 | 3. ビジネスロジック | `services/video_service.py:VideoService.retrieve_new_videos()` | CSVの最新日時(`CsvVideoRepository.get_latest_video()`)より新しいタイムスタンプの動画のみを抽出する |
-| 4. データ書き込み | `services/video_service.py:VideoService.add_new_videos()` → `repositories/videos/csv_video_repository.py:CsvVideoRepository.add()` / `repositories/videos/gss_video_repository.py:GssVideoRepository.add()` | CSV・GSSそれぞれ独立に次のIDを採番し(`get_csv_next_id()`/`get_gss_next_id()`)、新規動画を追記する |
+| 4. データ書き込み | `services/video_service.py:VideoService.add_new_videos()` → `repositories/videos/csv_video_repository.py:CsvVideoRepository.add()` / `repositories/videos/gss_video_repository.py:GssVideoRepository.add_many()` | CSV・GSSそれぞれ独立に次のIDを採番し(`get_csv_next_id()`/`get_gss_next_id()`)、CSVは1件ずつ、GSSは新規動画をまとめて1回の`update()`呼び出しで追記する(Issue #6/#12) |
 | 5. レスポンス組み立て | `controllers/yt_analysis_controller.py:YtAnalysisController.update()` | 新規動画が無い場合は`print("there is no new videos")`。結果はログ(`logger_pro`)・標準出力のみで、HTTPレスポンス・終了コードに相当するものは無い |
 
 ## シーケンス図
