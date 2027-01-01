@@ -7,14 +7,14 @@ from repositories.videos.json_video_repository import JsonVideoRepository
 from repositories.videos.csv_video_repository import CsvVideoRepository
 from repositories.videos.gss_video_repository import GssVideoRepository
 
-logger_pro = logging.getLogger('production')
+logger_pro = logging.getLogger("production")
 
 
-class VideoService():
+class VideoService:
     """Video Service"""
 
     def __init__(self):
-        config_file = 'config/config.ini'
+        config_file = "config/config.ini"
         config = ConfigParser()
         config.read(config_file)
 
@@ -33,11 +33,11 @@ class VideoService():
         videos_unable = []
 
         for w in watch_history_json_data:
-            if 'details' in w:
+            if "details" in w:
                 video_ads.append(w)
                 continue
 
-            if not 'subtitles' in w:
+            if not "subtitles" in w:
                 videos_unable.append(w)
                 continue
 
@@ -45,27 +45,26 @@ class VideoService():
             if title_prefix != "Watched":
                 continue
 
-
-            title = w['title'].lstrip("Watched ")
+            title = w["title"].lstrip("Watched ")
 
             if title == "Answered survey question":
                 video_ads.append(w)
                 continue
 
-            channel = w['subtitles'][0]['name']
-            url = w['titleUrl']
+            channel = w["subtitles"][0]["name"]
+            url = w["titleUrl"]
             # 2023-06-18T12:12:24.318Z -> 2023-06-18 12:12:24
             # 2023-06-12T21:33:12Z -> 2023-06-12 21:33:12
-            timestamp_str = w['time'].replace("T", " ").strip("Z").split('.')[0]
-            timestamp = datetime.strptime(timestamp_str, '%Y-%m-%d %H:%M:%S')
+            timestamp_str = w["time"].replace("T", " ").strip("Z").split(".")[0]
+            timestamp = datetime.strptime(timestamp_str, "%Y-%m-%d %H:%M:%S")
             time_gap = dt.timedelta(hours=9)
             timestamp_jp = timestamp + time_gap
 
             videos.append([title, channel, url, timestamp_jp])
 
-        logger_pro.info(f'videos: {len(videos)}')
-        logger_pro.info(f'ads: {len(video_ads)}')
-        logger_pro.info(f'unable: {len(videos_unable)}')
+        logger_pro.info(f"videos: {len(videos)}")
+        logger_pro.info(f"ads: {len(video_ads)}")
+        logger_pro.info(f"unable: {len(videos_unable)}")
 
         return videos, video_ads, videos_unable
 
@@ -79,7 +78,7 @@ class VideoService():
             return all_videos
 
         latest_date_str = latest_video[0][-1]
-        latest_date = datetime.strptime(latest_date_str, '%Y-%m-%d %H:%M:%S')
+        latest_date = datetime.strptime(latest_date_str, "%Y-%m-%d %H:%M:%S")
 
         new_videos = []
         for v in all_videos:
