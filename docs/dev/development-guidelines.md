@@ -18,8 +18,9 @@
 
 - コンテナイメージの定義(`Dockerfile`)は`infra/docker/python/`配下に置く。ビルドコンテキストはリポジトリルート(`.`)。
 - コンテナの起動・ボリュームマウント定義は、リポジトリ直下の`docker-compose.yml`に集約する。
-- マウントするボリュームは`./src/` → `/opt/work`(ソースコード)、`${FOOTPRINTS_DIR}/videos.csv` → `/opt/csv/videos.csv`(CSV永続化先)、`./pyproject.toml` → `/pyproject.toml`(lint/test設定。単一ソースをリポジトリ直下に保つため)の3点。`/opt/work`自体が既にbind mount先のため、その内側(`/opt/work/pyproject.toml`)へ個別ファイルを追加マウントしようとすると`mountpoint is outside of rootfs`でコンテナ起動に失敗する。ネストを避けてコンテナルート直下に置いており、ruff/pytestはいずれもcwdから親ディレクトリへ遡ってpyproject.tomlを探索するため、`/opt/work`から実行しても問題なく検出される。
+- マウントするボリュームは`./src/` → `/opt/work`(ソースコード)、`${FOOTPRINTS_DIR}/videos.csv` → `/opt/csv/videos.csv`(動画CSV永続化先)、`${FOOTPRINTS_DIR}/search_keywords.csv` → `/opt/csv/search_keywords.csv`(検索キーワードCSV永続化先)、`./pyproject.toml` → `/pyproject.toml`(lint/test設定。単一ソースをリポジトリ直下に保つため)の4点。`/opt/work`自体が既にbind mount先のため、その内側(`/opt/work/pyproject.toml`)へ個別ファイルを追加マウントしようとすると`mountpoint is outside of rootfs`でコンテナ起動に失敗する。ネストを避けてコンテナルート直下に置いており、ruff/pytestはいずれもcwdから親ディレクトリへ遡ってpyproject.tomlを探索するため、`/opt/work`から実行しても問題なく検出される。
 - **既知の注意点(単一ファイルのbind mountの反映遅延)**: `pyproject.toml`のような個別ファイルのbind mountは、コンテナ起動中にホスト側で編集しても即座に反映されないことがある(Docker Desktop/virtiofsでの実機確認事例、`.steering/20270101-adopt-claude-dev-environment/blockers.md`「3」参照)。`pyproject.toml`編集後に`make test`等で`UnicodeDecodeError`のような意味不明なエラーが出た場合は、まず`make down && make up`でコンテナを再起動してから再実行する。
+- **既知の注意点(単一ファイルのbind mountでホスト側ファイルが未作成の場合)**: `${FOOTPRINTS_DIR}/<ファイル名>`のように存在しないファイルを`type: bind`でマウントしようとすると、Dockerがホスト側に同名の**空ディレクトリ**を自動作成してしまい、コンテナ内では「ファイルのつもりがディレクトリ」という不整合になる(Issue #15のPRレビューで実機確認、`.steering/20270101-search-keyword-persistence/blockers.md`参照)。新しいCSV永続化先をdocker-compose.ymlに追加する際は、`make up`する前にホスト側の`${FOOTPRINTS_DIR}/<ファイル名>`をヘッダー行のみの空ファイルとして事前作成しておくこと。
 
 ## 設定管理(`config/config.ini`・`.env`)
 

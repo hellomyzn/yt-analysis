@@ -4,7 +4,7 @@
 
 | Makefileコマンド | エントリポイント | 設計書 | シーケンス図 | 概要 |
 |---|---|---|---|---|
-| `make run` | `main.py` → `YtAnalysisController.update()` | [update.md](./update.md) | [sequence/update.md](../sequence/update.md) | Takeout視聴履歴を取り込み、新規動画をCSV・Google Spreadsheetへ追記する(検索履歴・登録チャンネルは現状取得のみ) |
+| `make run` | `main.py` → `YtAnalysisController.update()` | [update.md](./update.md) | [sequence/update.md](../sequence/update.md) | Takeout視聴履歴・検索履歴を取り込み、新規動画・新規検索キーワードをCSV・Google Spreadsheetへ追記する(登録チャンネルは現状取得のみ) |
 
 ## 各設計書の「データフロー」節について
 

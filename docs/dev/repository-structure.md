@@ -23,10 +23,13 @@
     │   ├── search_keyword_service.py
     │   └── subscription_service.py
     ├── repositories/
-    │   └── videos/                   # データアクセス(JSON/CSV/GSS)
-    │       ├── json_video_repository.py
-    │       ├── csv_video_repository.py
-    │       └── gss_video_repository.py
+    │   ├── videos/                   # データアクセス(JSON/CSV/GSS)
+    │   │   ├── json_video_repository.py
+    │   │   ├── csv_video_repository.py
+    │   │   └── gss_video_repository.py
+    │   └── search_keywords/          # データアクセス(CSV/GSS。JSON読み込みはSearchKeywordServiceが直接行う)
+    │       ├── csv_search_keyword_repository.py
+    │       └── gss_search_keyword_repository.py
     ├── utils/
     │   └── logger.py                 # logging.config.dictConfig のセットアップ
     ├── config/
@@ -42,6 +45,6 @@
 
 ## ファイル配置ルール
 
-- 新しいrepositoryは`src/repositories/<ドメイン>/`配下に追加する(現状`videos/`のみ。検索キーワード・登録チャンネルの永続化を実装する場合は`src/repositories/search_keywords/`・`src/repositories/subscriptions/`を新設する)。
+- 新しいrepositoryは`src/repositories/<ドメイン>/`配下に追加する(現状`videos/`・`search_keywords/`。登録チャンネルの永続化を実装する場合は`src/repositories/subscriptions/`を新設する)。
 - 秘匿情報(`config/config.ini`・サービスアカウントJSON・`.env`)は`src/src/`以下または`.gitignore`で除外されたパスにのみ置く。
 - テストコードは`src/tests/`配下に置き、対象レイヤーに応じて`unit/`・`service/`等のサブディレクトリに分ける([development-guidelines.md](./development-guidelines.md)「テスト方針」参照)。

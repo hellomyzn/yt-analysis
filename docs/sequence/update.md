@@ -14,6 +14,8 @@ sequenceDiagram
     participant CRepo as CsvVideoRepository
     participant GRepo as GssVideoRepository
     participant SKS as SearchKeywordService
+    participant SKCRepo as CsvSearchKeywordRepository
+    participant SKGRepo as GssSearchKeywordRepository
     participant SS as SubscriptionService
 
     User->>Main: make run
@@ -45,7 +47,30 @@ sequenceDiagram
         Controller-->>User: "ERROR: ..." をログ・標準出力し処理を中断
     end
     Controller->>SKS: retrieve_search_keywords()
-    SKS-->>Controller: (search_keywords, search_ads)(現状破棄)
+    Note right of SKS: 検索履歴JSONを読み込み、広告除外・"Searched for "除去を行う。<br/>Takeout出力は新しい順のためreverse()して古い順に直す
+    SKS-->>Controller: (search_keywords, search_ads)(search_adsは破棄)
+    Controller->>SKS: retrieve_new_search_keywords(search_keywords)
+    SKS->>SKCRepo: get_latest_search_keyword()
+    SKCRepo-->>SKS: CSV末尾1行
+    SKS-->>Controller: new_search_keywords
+    alt new_search_keywordsが空でない
+        Controller->>SKS: add_new_search_keywords(new_search_keywords)
+        SKS->>SKCRepo: get_latest_search_keyword()
+        SKS->>SKS: check_csv_gss_consistency(latest_csv)
+        Note right of SKS: CSV/GSSの最新Timestampが不一致ならCsvGssMismatchErrorを送出
+        SKS->>SKGRepo: retrieve_column_values(2)
+        loop 新規検索キーワードごと
+            SKS->>SKCRepo: add(search_keyword)
+        end
+        SKS->>SKGRepo: add_many(search_keywords, start_row)
+        Note right of SKGRepo: update(range_name="B<行>:G<行>")で1回の呼び出しにまとめて書き込み<br/>(D〜F列は未使用のスペーサー列、TimestampはG列)<br/>リトライしても失敗すればGssWriteErrorを送出
+        SKGRepo-->>SKS: (Google Spreadsheetへ追記完了)
+    else new_search_keywordsが空
+        Controller-->>User: "there is no new search keywords"
+    end
+    alt CsvGssMismatchError / GssWriteErrorが送出された場合
+        Controller-->>User: "ERROR: ..." をログ・標準出力し処理を中断
+    end
     Controller->>SS: retrieve_subscription()
     SS-->>Controller: subscription(現状破棄)
 ```
